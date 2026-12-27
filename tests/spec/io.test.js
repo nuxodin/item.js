@@ -256,3 +256,18 @@ describe('AsyncChild pattern', () => {
         expect(data.x).to.equal(99);
     });
 });
+
+describe('landed writes', () => {
+    it('a landed write does not undo children set right after it', async () => {
+        const i = item({});
+        const saved = [];
+        i.writer = async (v) => { await delay(2); saved.push(JSON.stringify(v)); };
+        i.io.options.debounceMs = 1;
+        await i.item('lat').set(47);
+        await i.item('lon').set(8);
+        await i.item('zoom').set(16);
+        await delay(20);
+        expect(i.get()).to.deep.equal({ lat: 47, lon: 8, zoom: 16 });
+        expect(saved.at(-1)).to.equal('{"lat":47,"lon":8,"zoom":16}');
+    });
+});

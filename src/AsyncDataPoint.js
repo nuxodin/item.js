@@ -61,7 +61,14 @@ export class AsyncDataPoint {
         return promise;
     }
 
-    #cacheGetter(promise){
+    #cache(promise) {
+        this.#getter = promise;
+        const duration = this.options.ttl;
+        this.#getterExpiry = duration > 0 ? Date.now() + duration : Infinity;
+    }
+
+    /** Caches a value from outside (read or pushed) and announces it. */
+    #receive(promise) {
         // trigger onchange if the value changes
         // note: triggers also if the getter is no more cached as we dont know if the value has changed
 
@@ -80,9 +87,7 @@ export class AsyncDataPoint {
             }
         );
 
-        this.#getter = promise;
-        const duration = this.options.ttl;
-        this.#getterExpiry = duration > 0 ? Date.now() + duration : Infinity;
+        this.#cache(promise);
     }
 
     #notify(event) {
@@ -90,8 +95,8 @@ export class AsyncDataPoint {
         catch (err) { console.error('[item.js] AsyncDataPoint onchange error:', err); }
     }
 
-    setLocal(value) { this.#cacheGetter(transparentPromiseResolve(value)); }
-    setFromPromise(promise) { this.#cacheGetter(makePromiseTransparent(promise)); }
+    setLocal(value) { this.#receive(transparentPromiseResolve(value)); }
+    setFromPromise(promise) { this.#receive(makePromiseTransparent(promise)); }
     get isPending() { return this.#cachedGetter?.state === 'pending' || this.#setter?.state === 'pending'; }
     /** True once a full value has arrived — via getter, setLocal, setFromPromise or a landed write. */
     get isLoaded() { return this.#cachedGetter?.state === 'fulfilled'; }
@@ -106,7 +111,7 @@ export class AsyncDataPoint {
                 return this.#setter.then(() => this.get()); // wait for setter to be done
             }
         }
-        if (!this.#cachedGetter) this.#cacheGetter(this.#createGetter());
+        if (!this.#cachedGetter) this.#receive(this.#createGetter());
         return this.#getter;
     }
 
@@ -129,7 +134,9 @@ export class AsyncDataPoint {
         promise.then(
             data  => {
                 if (this.#setter !== promise) return;
-                this.setLocal(value);
+                // the written value becomes the loaded one, without onchange: it is no news, and
+                // announced a tick later it would undo what was changed locally in between
+                this.#cache(transparentPromiseResolve(value));
                 this.#setter = null;
                 this.#expectedValue = null;
             },
