@@ -48,6 +48,7 @@ export class AsyncDataPoint<T = any> {
     createSetter: ((value: T, signal?: AbortSignal) => Promise<T>) | undefined;
 
     onpending: (() => void) | null;
+    /** Something new came from outside (read, setLocal, setFromPromise), or a read or write failed. An own successful set() is silent. */
     onchange: ((event: AsyncDataPointChangeEvent<T>) => void) | null;
 
     constructor(config: AsyncDataPointConfig<T> & AsyncDataPointOptions);

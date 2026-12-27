@@ -9,11 +9,6 @@ function names are the anchor. Delete a point once it is done.
 
 ## 1. Silent data loss in io
 
-- **A local change made while a write is running is lost when the write lands.** *reproduced*
-  `r.item('a').set(2)` starts a write; `r.item('x').set(9, {local: true})` before it lands;
-  afterwards `x` is gone. The landed write is applied back to the tree as a full replace
-  (`#onReceiveData` → `set(value, {local: true})`, [item.js:266](item.js#L266), triggered by
-  `setLocal` in [AsyncDataPoint.js:132](src/AsyncDataPoint.js#L132)).
 - **`add()` in a writer region does not write.** *reproduced* Without an `adder` the value is
   set `{local: true}`, the region owner is never told ([item.js:162](item.js#L162)).
   Idea: `local` only if an `adder` already saved it.

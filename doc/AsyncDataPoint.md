@@ -27,7 +27,18 @@ If a new `set()` arrives while a previous one is still pending, the previous req
 Both getter and setter support configurable retry counts and base delays. Failed attempts are retried with exponentially increasing wait times.
 
 ### Change Notification
-`onchange({ value, oldValue })` fires when the resolved value actually changes (deep equality check). On error, `onchange({ error })` fires instead. No false positives from identical values.
+`onchange` means: **something new came from outside.**
+
+| Fires | Does not fire |
+|---|---|
+| a read delivered a different value | a successful `set()`: the caller already knows the value |
+| `setLocal()` / `setFromPromise()` brought a different value | the value is deeply equal to the previous one |
+| a read or write failed: `onchange({ error, … })` | a request was aborted |
+
+Values arrive as `onchange({ value, oldValue })`. To react to your own write, await `set()`.
+
+An own write is silent on purpose: announced after it landed, it would already be outdated if
+the caller has changed the value again, and a listener applying it would undo that change.
 
 ### Transparent Promises
 All internal promises expose `.state` (`'pending'` | `'fulfilled'` | `'rejected'`), `.value`, and `.reason` — readable synchronously without `await`.

@@ -137,6 +137,10 @@ item.error       // last error or undefined
 item.promise     // assign a promise directly
 ```
 
+`io` brings values from outside into the tree, never an own write back: write with `item.set(value)`.
+`item.io.set(value)` alone saves the value but leaves the tree as it is. See
+[AsyncDataPoint](AsyncDataPoint.md#change-notification).
+
 ### Options
 
 ```js

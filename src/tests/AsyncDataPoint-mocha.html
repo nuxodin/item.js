@@ -650,7 +650,7 @@
         });
 
         describe('AsyncDataPoint: onchange and setLocal', () => {
-            it('fires onchange with old and new values', async () => {
+            it('fires onchange for values from outside, not for an own write', async () => {
                 const events = [];
                 let current = 'a';
 
@@ -670,9 +670,12 @@
                 await dp.set('b');
                 await delay(2);
 
+                dp.setLocal('c');
+                await delay(2);
+
                 expect(events.length).to.equal(2);
                 expect(events[0]).to.deep.include({ value: 'a', oldValue: undefined });
-                expect(events[1]).to.deep.include({ value: 'b', oldValue: 'a' });
+                expect(events[1]).to.deep.include({ value: 'c', oldValue: 'b' });
 
                 dp.dispose();
             });

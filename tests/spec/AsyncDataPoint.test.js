@@ -82,6 +82,23 @@ describe('AsyncDataPoint', () => {
         });
     });
 
+    describe('onchange', () => {
+        it('reports values from outside, not an own write that landed', async () => {
+            let remote = 'a';
+            const events = [];
+            const point = new AsyncDataPoint({ get: async () => remote, set: async (v) => { remote = v; }, debounceMs: 0 });
+            point.onchange = (e) => events.push(e);
+            await point.get();
+            await point.set('b');
+            await delay(5);
+            expect(events).to.deep.equal([{ value: 'a', oldValue: undefined }]);
+            expect(await point.get()).to.equal('b'); // silent, but loaded
+            point.setLocal('c');
+            await delay(5);
+            expect(events[1]).to.deep.equal({ value: 'c', oldValue: 'b' });
+        });
+    });
+
     describe('errors', () => {
         it('lastError reports a failed write until the next one', async () => {
             let fail = true;
